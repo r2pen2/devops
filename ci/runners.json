@@ -51,6 +51,11 @@
       "dir": "actions-runner-bindarr"
     },
     {
+      "repo": "r2pen2/KaraokeMachine",
+      "name": "glados-karaoke",
+      "dir": "actions-runner-karaoke"
+    },
+    {
       "repo": "r2pen2/observability",
       "name": "glados-observability",
       "dir": "actions-runner-observability"
