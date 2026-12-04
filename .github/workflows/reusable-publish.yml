@@ -52,7 +52,7 @@ jobs:
       has_build: ${{ steps.pick.outputs.has_build }}
       apps: ${{ steps.pick.outputs.apps }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -116,7 +116,7 @@ jobs:
     if: needs.detect.outputs.has_build == 'true'
     runs-on: ${{ fromJSON(inputs.runner-build) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: docker/setup-buildx-action@v3
         if: ${{ !inputs.plain-docker }}
@@ -146,7 +146,7 @@ jobs:
       (needs.publish.result == 'success' || needs.publish.result == 'skipped')
     runs-on: ${{ fromJSON(inputs.runner-deploy) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Deploy
         uses: r2pen2/devops/ci/actions/deploy-prod@main

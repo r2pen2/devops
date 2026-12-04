@@ -21,7 +21,7 @@ jobs:
     name: teardown
     runs-on: [self-hosted, glados]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Open PRs keep their previews; every other PR's leftovers (this repo's apps only) are swept.
       # If GitHub can't be asked, open-prs stays unset and only this PR is cleaned up.
