@@ -59,7 +59,7 @@ jobs:
           sudo chown -R "$(id -u)" "$OUT"
           echo "copied $(find "$OUT/files" -type f | wc -l) files; $(wc -l < "$OUT/redactions.txt") redacted lines"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: glados-inventory
           path: ${{ runner.temp }}/inventory
