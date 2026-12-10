@@ -49,7 +49,8 @@ runs:
       run: |
         set -euo pipefail
         SCRIPT="${ACTION_PATH}/../../scripts/qa/deploy-pr.mjs"
-        out="/tmp/qa-deployments-${PR}.json"
+        # Its own file: two deploys of one PR (matrix legs) must not share one.
+        out="$(mktemp "${RUNNER_TEMP:-/tmp}/qa-deployments-${PR}-XXXXXX.json")"
         extra=()
         if [[ -n "${FIRESTORE}" ]]; then
           extra+=(--firestore-script "${FIRESTORE}")

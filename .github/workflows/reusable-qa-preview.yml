@@ -32,7 +32,7 @@ on:
         value: ${{ jobs.detect.outputs.has_apps }}
       deployments:
         description: JSON array of {app,url,...} deployed (companions included)
-        value: ${{ jobs.deploy.outputs.deployments }}
+        value: ${{ jobs.collect.outputs.deployments }}
 
 permissions:
   contents: read
@@ -93,12 +93,18 @@ jobs:
           plain-docker: ${{ inputs.plain-docker && 'true' || 'false' }}
 
   deploy:
-    name: deploy
+    name: deploy (${{ matrix.app }})
     needs: [detect, build]
     if: needs.detect.outputs.has_apps == 'true'
     runs-on: [self-hosted, glados]
-    outputs:
-      deployments: ${{ steps.deploy.outputs.deployments }}
+    # One job per app, like build, so each shows (and fails) on its own: one app's broken deploy no
+    # longer stops the apps after it. One at a time, because the apps share the host's state
+    # (active.json, and companions that two apps both bring up).
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        app: ${{ fromJSON(needs.detect.outputs.apps) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -116,15 +122,66 @@ jobs:
         uses: r2pen2/devops/ci/actions/qa-deploy@main
         with:
           catalog: ${{ inputs.catalog }}
-          apps: ${{ needs.detect.outputs.apps_csv }}
+          apps: ${{ matrix.app }}
           pr: ${{ github.event.pull_request.number }}
           sha: ${{ github.sha }}
           owner: ${{ github.repository_owner }}
           firestore-script: ${{ inputs.firestore-script }}
 
+      # A matrix job's outputs don't merge across its legs, so each leg hands its deployments to
+      # `collect` as an artifact.
+      - name: Save deployments
+        env:
+          DEPLOYMENTS: ${{ steps.deploy.outputs.deployments }}
+        run: echo "${DEPLOYMENTS}" > "${RUNNER_TEMP}/deployments.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-deployments-${{ matrix.app }}
+          path: ${{ runner.temp }}/deployments.json
+          retention-days: 1
+
+  collect:
+    name: collect deployments
+    needs: [detect, deploy]
+    # Also after a partial failure, so the apps that did deploy still reach callers.
+    if: always() && needs.detect.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      deployments: ${{ steps.merge.outputs.deployments }}
+    steps:
+      - uses: actions/download-artifact@v4
+        # Nothing to download when every leg failed; Merge then reports [].
+        continue-on-error: true
+        with:
+          pattern: qa-deployments-*
+          path: deployments
+
+      # One JSON array, each app once (a companion deployed by two legs is listed once).
+      - name: Merge
+        id: merge
+        run: |
+          set -euo pipefail
+          merged="$(node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const root = "deployments";
+            const byApp = new Map();
+            if (fs.existsSync(root)) {
+              for (const dir of fs.readdirSync(root).sort()) {
+                const file = path.join(root, dir, "deployments.json");
+                if (!fs.existsSync(file)) continue;
+                for (const d of JSON.parse(fs.readFileSync(file, "utf8"))) byApp.set(d.app, d);
+              }
+            }
+            process.stdout.write(JSON.stringify([...byApp.values()]));
+          ')"
+          echo "${merged}"
+          echo "deployments=${merged}" >> "$GITHUB_OUTPUT"
+
   comment:
     name: PR comment
-    needs: [detect, deploy]
+    needs: [detect, deploy, collect]
     if: always() && needs.detect.result == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -138,7 +195,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HAS_APPS: ${{ needs.detect.outputs.has_apps }}
-          DEPLOYMENTS: ${{ needs.deploy.outputs.deployments }}
+          DEPLOYMENTS: ${{ needs.collect.outputs.deployments }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
         run: |
           set -euo pipefail
