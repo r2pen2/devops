@@ -150,7 +150,7 @@ jobs:
     outputs:
       deployments: ${{ steps.merge.outputs.deployments }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         # Nothing to download when every leg failed; Merge then reports [].
         continue-on-error: true
         with:
