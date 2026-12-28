@@ -64,6 +64,11 @@
       "repo": "r2pen2/pm",
       "name": "glados-pm",
       "dir": "actions-runner-pm"
+    },
+    {
+      "repo": "r2pen2/frame",
+      "name": "glados-frame",
+      "dir": "actions-runner-frame"
     }
   ]
 }
