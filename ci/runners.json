@@ -69,6 +69,11 @@
       "repo": "r2pen2/frame",
       "name": "glados-frame",
       "dir": "actions-runner-frame"
+    },
+    {
+      "repo": "r2pen2/nutritrace",
+      "name": "glados-nutritrace",
+      "dir": "actions-runner-nutritrace"
     }
   ]
 }
